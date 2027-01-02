@@ -184,6 +184,7 @@ runner is claimed. All paths below are relative to the repository root.
 | `godot/tests/backlog3_focus_test.gd` | Manual only; no generic pytest runner | Denied here: needs private RotWK/BFME2 assets and game/frame setup. |
 | `godot/tests/building_damage_fx_test.gd` | Manual only; no generic pytest runner | Denied here: GPU/window/render readback required (some also need retail assets). |
 | `godot/tests/bfme1_castle_path_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
+| `godot/tests/bfme1_effect_textures_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
 | `godot/tests/bfme1_hud_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
 | `godot/tests/bfme1_launch_args_test.gd` | `tools/test_gdscript.py::test_game_script` | Allowlisted: command-line parsing only; no game is started; headless, 20 s timeout. |
 | `godot/tests/bfme1_map_memory_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
@@ -192,6 +193,7 @@ runner is claimed. All paths below are relative to the repository root.
 | `godot/tests/bfme1_skirmish_ui_test.gd` | Manual only; no generic pytest runner | Denied here: needs private BFME1 assets; GPU run captures the retail skirmish and dropdowns. |
 | `godot/tests/bfme1_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
 | `godot/tests/bfme1_menu_backdrop_test.gd` | Manual only; no generic pytest runner | Denied here: needs `BFME1_INSTALL` and GPU rendering; checks JPEG/PNG textures, the looping alpha movie, logo composition at four resolutions, repeated Skirmish/Options returns, and gameplay/menu transitions. |
+| `godot/tests/bfme1_texture_bytes_test.gd` | Manual only; no generic pytest runner | Denied here: needs a private BFME1 installation. |
 | `godot/tests/building_render_test.gd` | Manual only; no generic pytest runner | Denied here: GPU/window/render readback required (some also need retail assets). |
 | `godot/tests/buildperf_test.gd` | Manual only; no generic pytest runner | Denied here: needs private RotWK/BFME2 assets and game/frame setup. |
 | `godot/tests/cah_awards_display_test.gd` | Manual only; no generic pytest runner | Denied here: needs private RotWK/BFME2 assets and game/frame setup. |
@@ -348,6 +350,8 @@ runner is claimed. All paths below are relative to the repository root.
 | `godot/tests/w3d_fade_test.gd` | Manual only | Rendered RotWK with retail assets. Checks intermediate opacity against both endpoints, AA settings, sorting bounds and return to solid rendering. |
 | `godot/tests/w3d_shader_reuse_test.gd` | `godot/tests/w3d_shader_reuse_test.py` | Dedicated scratch native extension; real material factories, resource identity, sampler/permutation isolation, independent uniforms and owner lifetimes. Headless; no retail assets or GPU required. |
 | `godot/tests/draw_cull_test.gd` | Manual only; no generic pytest runner | GPU rendering and a frame_pre_draw; retail soldier models. |
+| `godot/tests/moving_texture_cull_test.gd` | Manual only; no generic pytest runner | A display (frame_pre_draw); a retail well with running water. Out of view its materials are left alone, in view again they hold what an instancer without culling holds. |
+| `godot/tests/shadow_caster_cull_test.gd` | Manual only; no generic pytest runner | GPU rendering; retail soldier models. The picture is byte for byte the same with and without the shadow casters `W3DInstancer.set_shadow_light_direction` leaves out. |
 | `godot/tests/standing_water_test.gd` | Manual only; no generic pytest runner | Private retail assets and GPU water rendering. |
 | `godot/tests/ini_error_in_extension_test.gd` | Manual only; no generic pytest runner | Private retail assets; a synthetic mod object INI over a retail map. |
 | `godot/tests/map_fog_cleared_test.gd` | Manual only; no generic pytest runner | Private retail assets; the hardware fog of a map ends with its game (`clear_game_data`); headless supported. |

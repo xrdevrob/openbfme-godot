@@ -163,6 +163,7 @@ public:
 	// WOTR2 milestone 8 (tests): `slot`'s start region set directly (the scripted LAN war: each player its own slot; retail's preview click goes to the
 	// next slot without a start, clickRegion); the change goes to the host / the players as any slot change. False when the region is not selectable
 	bool pickStartRegion(int slot, int region);
+	bool setSlotPreorder(int slot, bool preorder);
 	GameWindow *scenarioCombo() const { return m_scenarioCombo; }
 	// lane WOTR-2: the strategic setup's map preview (AptMapPreview's LivingWorld gadget, + 0x68). A strategic slot's start position is a region index of
 	// the selected scenario's region campaign (RW 0x60E8DB(startPos)). The device draws the map in the gadget's rectangle and reports the region under
@@ -232,7 +233,7 @@ protected:
 	virtual bool applySlotHero(int slot, const CreateAHeroHero *hero);
 	virtual void onReadyPress(const std::string &argument);
 	virtual void onKickPlayer(const std::string &argument);
-	virtual void onChatSend(const std::u16string &text);
+	virtual bool onChatSend(const std::u16string &text); ///< true: the line went out
 	// lane ONLINE-5: the setup panel's flags (AptMpGameSetup + 0x3A4, the constructor's second argument): the online custom match screen passes
 	// 0x200001F0 (RW 0x9AF464), the LAN lobby 0x400001A0 (RW 0x848C6B). Bit 0x20 is the Ready column (RW 0x84214C) and the host's start notice (RW
 	// 0x8431B8: GUI:NotifiedStartIntent). The skirmish screen's own value: 0x10000007 (lane OWNERFIX-3: RotWK's AptSkirmish constructor pushes it, RW

@@ -114,6 +114,22 @@ public:
 	RetailObjectWorld *object_world() const { return m_world.get(); }
 	const GameLogicSettings &logic_settings() const { return *m_settings; }
 
+	// Presentation-only Enhanced Graphics read-only observers (never wait on logic thread or mutate simulation state).
+	struct EnhancedTrailActor
+	{
+		std::uint32_t id = 0;
+		float sageX = 0.0f;
+		float sageY = 0.0f;
+		float sageZ = 0.0f;
+		float angle = 0.0f;
+		float radius = 6.0f;
+		bool heavy = false;
+	};
+	void collect_enhanced_trail_actors(std::vector<EnhancedTrailActor> &out) const;
+	W3DInstancer *dynamic_instancer() const;
+	W3DInstancer *static_instancer() const;
+	FXPlayer *fx_player_ptr() const { return m_fxPlayer; }
+
 	// Loads `map_name` ("map mp fall back 4p") as live objects and builds the scene under this node. options (all optional):
 	//   slots: Array of { player: "Player_1", faction: "FactionMen", human: bool, team: int, color: 0xRRGGBB, start_index: int }  lobby slots taking over
 	//          the map's players of those names
@@ -681,6 +697,8 @@ public:
 	// lane CHAT-1: the disconnect screen's chat (Network::sendDisconnectChat; NETCOMMANDTYPE_DISCONNECTCHAT): send a line { ok | error }, take the lines
 	// received [{ slot, name, text }]
 	Dictionary net_disconnect_chat(const String &text);
+	// the chat line the screen's Quit sends first (GameNetwork/NetworkEditionRules.h quitChatLine): `translated` is the game text Network:PlayerLeftGame
+	String net_disconnect_quit_line(const String &translated, const String &player_name) const;
 	Array net_disconnect_chat_take();
 	// lane ONLINE-3: a spectator START (net_online with the lobby's /v1/games/<id>/spectate START: {ok, spectator, delay}) makes net_begin watch the game:
 	// no slot, the ReplayObserver side is the local player (the map revealed, RW 0x62F91A), _process catches up from the relay's log and then follows
@@ -815,6 +833,7 @@ private:
 		int64_t fogLookInstance = -1;       ///< the instance it was handed to
 		int occlusion = 0;                  ///< lane OCCLUDE-1: the behind-building code the instance shows (occluder bit 0x100 | colour slot)
 		int64_t occlusionInstance = -1;     ///< the instance it was handed to
+		bool occlusionOutside = false;      ///< this frame it takes no place in the lists: nothing of it is in the camera's view
 		const void *shadowState = nullptr;  ///< S-3304: the model condition state and module data the shadow eligibility was made from
 		const void *shadowData = nullptr;
 		int64_t shadowInstance = -1;        ///< the instance it was handed to
@@ -839,6 +858,10 @@ private:
 		int animKeyKind = -1;
 		int animKeyGlow = 0;                      ///< lane GLOW-1: the poseView's glow flags (part of the key since the glow pass)
 		std::uint32_t animKeyColors[3] = { 0u, 0u, 0u };
+		bool animKeySwapped = false;              ///< the key names texture swaps
+		// Whether these inputs still make the same key. A change of state (`flagsChanged`: another animation, nearly always) that leaves them alike leaves
+		// it alike, so the entry stays local (view_is_local). A list of swaps is taken as changed then: an upgrade changes one in place
+		bool animKeyHolds(const W3DDrawPoseView &f, bool shown, bool houseColors, const HouseColorParams &palette, bool flagsChanged) const;
 		HouseColorParams staticKeyPalette; ///< and what it was made from (used when a new model is built)
 		bool staticKeyColored = false;
 		std::vector<TextureSwap> staticKeySwaps;
@@ -863,7 +886,7 @@ private:
 	Array m_commandErrors;
 	void clear_scene(const Callable &restartFrame = Callable());
 	using LoadWork = std::function<void(size_t, size_t)>;
-	void build_static_layer(const Ref<RetailFileSystem> &fs, Dictionary &report, Array &errors, Array &stops, const LoadWork &work);
+	void build_static_layer(const Ref<RetailFileSystem> &fs, Dictionary &report, Array &errors, Array &stops, const LoadWork &work, bool enhancedPbr = false);
 	// Lane PERF-4 (owner report 2026-11-10): every player's units / buildings, their player-coloured variants and the map's neutral
 	// objects, plus GameData's move hint, are built during the load, so the first one of each does not pay the W3D / texture /
 	// material cost in the middle of a game. The models stay in `m_dynamicModels` with no instance (nothing is drawn). The placement
@@ -899,7 +922,15 @@ private:
 	bool camera_fades_changed(); ///< S-096: the camera moved so that a model's fade is another one (while paused)
 	bool view_is_local(size_t id, const W3DInstancer &dyn, const LogicSnapshot *presented, W3DDrawPoseView &f) const;
 	void prefetch_view(size_t id, size_t viewSlots) const;
-	std::vector<std::uint8_t> m_viewSerial; ///< per slot: refreshed by the serial pass (view_is_local said no)
+	enum : std::uint8_t
+	{
+		VIEW_SERIAL = 1,  ///< refreshed by the serial pass (view_is_local said no)
+		VIEW_ORDERED = 2, ///< refresh_views' last loop has something to do for it: a placement site, or a model that enters or leaves the occlusion lists
+	};
+	std::vector<std::uint8_t> m_viewSerial; ///< per slot: the bits above
+	/// lane OCCLUDE-1: tests a refreshed view's models against the camera (EntryView::occlusionOutside); true when the last loop must look at it. Only reads
+	/// and writes the view and its instances, so it runs where the view was refreshed
+	bool note_occlusion(DrawableView &v, const W3DInstancer &dyn, const std::vector<Plane> &frustum, const Transform3D &nodeXf) const;
 	bool m_parallelViews = std::getenv("OPENBFME_SERIAL_VIEWS") == nullptr; ///< OPENBFME_SERIAL_VIEWS set (any value): the job pool pass is off (A/B)
 	size_t m_lastViewsLocal = 0, m_lastViewsSerial = 0; ///< the last refresh_views' drawables refreshed by the job pool pass and by the serial pass
 	// VIS-1: the local player's shroud as a cell texture on the terrain materials (S-567)
@@ -1159,6 +1190,7 @@ private:
 	unsigned long long m_buffsDrawn = 0;
 	void syncBuffs(double dt);                 ///< the buffs' clock, their owners and their instances (reads the live logic: held only)
 	void placeBuffs();                         ///< the instances follow the presented drawables, in every refresh_views
+	int64_t buffModel(W3DInstancer &dyn, const std::string &model, bool preDraw); // a buff's glow model in `dyn`, built at its first use; -1: it does not build
 	Array m_fxSetupErrors;
 };
 

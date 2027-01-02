@@ -4,6 +4,7 @@
 
 #include "GameClient/GUI/Skirmish/SkirmishGameSetup.h"
 #include "GameClient/LocalizedText.h"
+#include "GameNetwork/NetworkEditionRules.h"
 #include "Common/BfmeGame.h"
 #include "Common/ExtendedPlayerColors.h"
 
@@ -605,6 +606,16 @@ bool SkirmishGameSetup::setSlotHandicap(int slot, int handicap)
 	return true;
 }
 
+bool SkirmishGameSetup::setSlotPreorder(int slot, bool preorder)
+{
+	if (slot < 0 || slot >= MAX_SLOTS || slot >= m_info.mapStartCount || !m_info.slots[slot].isOccupied())
+	{
+		return false;
+	}
+	m_info.slots[slot].isPreorder = preorder;
+	return true;
+}
+
 bool SkirmishGameSetup::setSlotCreateAHero(int slot, const CreateAHeroHero *hero, std::string *error)
 {
 	if (slot < 0 || slot >= MAX_SLOTS || slot >= m_info.mapStartCount)
@@ -815,7 +826,8 @@ SkirmishGameSetup::StartCheck SkirmishGameSetup::checkStart(int flags, bool will
 	{
 		maxPlayers = MAX_SLOTS;
 	}
-	const int minPlayers = wotr && m_haveScenario ? m_scenario.minPlayers : 0;
+	const bool needsMinPlayers = NetworkEditionRules::hostStartNeedsMinPlayers(m_edition); // BFME2 0x840BDF never reads it
+	const int minPlayers = wotr && m_haveScenario && needsMinPlayers ? m_scenario.minPlayers : 0;
 	if (maxPlayers < 1 || maxPlayers < minPlayers)
 	{
 		return refuse("", std::u16string(), {}); // RW 0x843263: no text, the start simply does not happen

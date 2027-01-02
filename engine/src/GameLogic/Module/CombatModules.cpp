@@ -15,6 +15,7 @@
 #include "Common/StateHash.h"
 #include "Common/Thing/ModuleFactory.h"
 #include "GameLogic/BitFlags.h"
+#include "GameLogic/Combat/CombatEditionRules.h"
 #include "GameLogic/Combat/CombatNames.h"
 #include "GameLogic/Combat/CombatState.h"
 #include "GameLogic/GameLogic.h"
@@ -363,7 +364,7 @@ int SlowDeathBehavior::probabilityModifier(const DieModuleInterface::Event &even
 }
 
 // RW 0x861712 (the die interface slot 0): unless the die mux refuses; an AI already dead (+ 0x3BD) ends it, otherwise the AI is marked dead (RW 0x66264E); the object
-// leaves the selections (RW 0x625759, client) and the draw's ... (RW 0x68BE3C, template + 0x642 clear); every module with a SlowDeathBehaviorInterface (behavior slot 0x5C)
+// leaves the selections (RW 0x625759) and the draw's ... (RW 0x68BE3C, template + 0x642 clear); every module with a SlowDeathBehaviorInterface (behavior slot 0x5C)
 // whose die mux accepts the death joins with its probability; then roll GameLogicRandomValue(0, total - 1) (SlowDeathBehavior.cpp:0x32F), walk the weights (a roll
 // below a weight picks it, otherwise the weight is taken off), take the pick's weight off the total; a pick still applicable whose slot 0xC answers (RW 0x8BD372: true)
 // begins its slow death (slot 0), otherwise it leaves the candidates (swapped with the last) and the roll repeats
@@ -384,6 +385,7 @@ void SlowDeathBehavior::onDie(const DieModuleInterface::Event &event)
 		}
 		ai->onDie();
 	}
+	obj->logic().deselectObject(*obj, 0xFFFFFu, true); // RW 0x861767: every player's selection and the client's lose the dying object
 	int total = 0;
 	std::vector<SlowDeathBehavior *> candidates;
 	std::vector<int> weights;
@@ -447,7 +449,7 @@ float SlowDeathBehavior::heightAboveTerrain() const
 //   * the LOD death scale (TheGameLODManager + 0x179C; 1.0 in 2.01) 0 with no OCL / Weapon entry (+ 0x18C & 6): destroyed at once;
 //   * a HULK with TheGameLogic + 0xA0 != -1: sink 1, midpoint 5 / 2 + 1, destruction 5 + 1 (not reached: see the header);
 //   * otherwise sink = _ftol2(fild(GameLogicRandomValue(0, SinkDelayVariance) [line 0x1A5] + SinkDelay) * scale), destruction likewise ([line 0x1A6]), decay =
-//     _ftol2(DecayBeginTime * scale); midpoint: DoNotRandomizeMidpoint: _ftol2(destruction * 0.5 (double)), otherwise GameLogicRandomValue(_ftol2(destruction * 0.35),
+//     _ftol2(DecayBeginTime * scale); midpoint: DoNotRandomizeMidpoint (RotWK only, CombatEditionRules::deathMidpointCanBeFixed): _ftol2(destruction * 0.5 (double)), otherwise GameLogicRandomValue(_ftol2(destruction * 0.35),
 //     _ftol2(0.65 * destruction)) [line 0x1AB]; FadeDelay other than 0xFACADE00: the fade frame _ftol2(FadeDelay * scale);
 //   * FlingForce > 0: with a PhysicsBehavior: a body less than 1.0 above the ground is raised by 1.0 (RW 0x70C201); the fling vector RW 0x860664 (FlingForce +
 //     FlingForceVariance, FlingPitch + FlingPitchVariance), fling (RW 0x792DBD), the angle atan2(v.y, v.x) (RW 0x441BF4, 0x70C31E), EXPLODED_FLAILING (120), flag 4; the
@@ -493,7 +495,7 @@ void SlowDeathBehavior::beginSlowDeath(const DieModuleInterface::Event &)
 	m_sinkFrame = scaled((unsigned)logic.random().getValue(0, (int)d->m_sinkDelayVariance, "SlowDeathBehavior.cpp", 0x1A5) + d->m_sinkDelay);
 	m_destructionFrame = scaled((unsigned)logic.random().getValue(0, (int)d->m_destructionDelayVariance, "SlowDeathBehavior.cpp", 0x1A6) + d->m_destructionDelay);
 	m_decayFrame = scaled(d->m_decayBeginTime);
-	if (d->m_doNotRandomizeMidpoint)
+	if (d->m_doNotRandomizeMidpoint && CombatEditionRules::deathMidpointCanBeFixed(logic.edition()))
 	{
 		m_midpointFrame = (unsigned)SimMath::ftol2(SimMath::mulD((double)m_destructionFrame, 0.5)); // fmul qword 0.5 (RW 0xBD86A0)
 	}

@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "Common/GameEdition.h"
 #include "GameClient/GUI/GameTextSource.h"
 #include "GameClient/GUI/Skirmish/SkirmishSetup.h"
 
@@ -31,6 +32,9 @@ class SkirmishGameSetup
 {
 public:
 	SkirmishGameSetup(const SkirmishSetupSource &source, const GameTextSource *text);
+
+	// the mounted data's edition: the start check's rules (GameNetwork/NetworkEditionRules.h)
+	void setEdition(GameEdition edition) { m_edition = edition; }
 
 	// ZH SkirmishGameOptionsMenuInit: the game info is reset, slot 0 is the player (SLOT_PLAYER, `userName`, no colour / template chosen), slot 1
 	// is an easy AI (honors.getWins() <= 5), every other slot closed (GameInfo::clearSlotList), the seed and the starting cash are set and
@@ -100,6 +104,7 @@ public:
 	// lane OWNERFIX-2: RW 0x840485 (BFME2 decomp Rva0043E0C5.cpp, tier B same-shape) hands the combo's item data to the owner's MpOwnerSelectHandicap (vslot 5):
 	// the slot's + 0x20. False for a slot out of range or a value the combo never offers
 	bool setSlotHandicap(int slot, int handicap);
+	bool setSlotPreorder(int slot, bool preorder);
 	// lane CAH-1: the slot's Create-a-Hero from the lobby's Hero combo (BFME2 0x43DD34 stores the choice on the GameSlot; the record travels whole,
 	// SkirmishGameSlot::setCreateAHero); null clears it. False + *error when the record does not fit the setup
 	bool setSlotCreateAHero(int slot, const CreateAHeroHero *hero, std::string *error);
@@ -244,6 +249,7 @@ private:
 	bool m_strategic = false;
 	StrategicScenario m_scenario; // lane WOTR-2
 	bool m_haveScenario = false;
+	GameEdition m_edition = GameEdition::RotWK201;
 	bool m_network = false; // lane MP-2
 	int m_localSlot = 0;
 };
